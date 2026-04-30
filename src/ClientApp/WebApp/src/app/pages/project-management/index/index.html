@@ -1,0 +1,579 @@
+<section class="pm-shell">
+  <header class="pm-hero">
+    <div>
+      <p class="eyebrow">{{ i18nKeys.projectManagement.product | translate }}</p>
+      <h1>{{ i18nKeys.projectManagement.title | translate }}</h1>
+      <p class="subtitle">{{ i18nKeys.projectManagement.subtitle | translate }}</p>
+    </div>
+    <div class="hero-actions">
+      <button mat-stroked-button (click)="searchProjects()">
+        <mat-icon>refresh</mat-icon>
+        {{ i18nKeys.common.search | translate }}
+      </button>
+      <button mat-flat-button color="primary" (click)="exportReport()" [disabled]="!selectedProject()">
+        <mat-icon>download</mat-icon>
+        {{ i18nKeys.projectManagement.exportReport | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div class="metric-grid">
+    <mat-card>
+      <span>{{ i18nKeys.projectManagement.projects | translate }}</span>
+      <strong>{{ dashboard()?.projectCount ?? 0 }}</strong>
+    </mat-card>
+    <mat-card>
+      <span>{{ i18nKeys.projectManagement.activeProjects | translate }}</span>
+      <strong>{{ dashboard()?.activeProjectCount ?? 0 }}</strong>
+    </mat-card>
+    <mat-card>
+      <span>{{ i18nKeys.projectManagement.tasks | translate }}</span>
+      <strong>{{ dashboard()?.workItemCount ?? 0 }}</strong>
+    </mat-card>
+    <mat-card>
+      <span>{{ i18nKeys.projectManagement.doneTasks | translate }}</span>
+      <strong>{{ dashboard()?.doneWorkItemCount ?? 0 }}</strong>
+    </mat-card>
+  </div>
+
+  <div class="workspace-grid">
+    <div class="left-column">
+      <mat-card class="panel">
+        <mat-card-header>
+          <mat-card-title>{{ i18nKeys.projectManagement.projectPortfolio | translate }}</mat-card-title>
+          <mat-card-subtitle>{{ i18nKeys.projectManagement.projectPortfolioDesc | translate }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="toolbar-row">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.common.search | translate }}</mat-label>
+              <input matInput [value]="keyword()" (input)="keyword.set($any($event.target).value)" />
+            </mat-form-field>
+            <button mat-stroked-button (click)="searchProjects()">
+              <mat-icon>search</mat-icon>
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table mat-table [dataSource]="projectRows()">
+              <ng-container matColumnDef="key">
+                <th mat-header-cell *matHeaderCellDef>{{ i18nKeys.projectManagement.key | translate }}</th>
+                <td mat-cell *matCellDef="let project">{{ project.key }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="name">
+                <th mat-header-cell *matHeaderCellDef>{{ i18nKeys.projectManagement.name | translate }}</th>
+                <td mat-cell *matCellDef="let project">
+                  <div class="cell-stack">
+                    <strong>{{ project.name }}</strong>
+                    <span>{{ project.ownerEmail || '-' }}</span>
+                  </div>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef>{{ i18nKeys.projectManagement.status | translate }}</th>
+                <td mat-cell *matCellDef="let project">
+                  <mat-chip>{{ projectStatusKeys[project.status] | translate }}</mat-chip>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="budget">
+                <th mat-header-cell *matHeaderCellDef>{{ i18nKeys.projectManagement.budget | translate }}</th>
+                <td mat-cell *matCellDef="let project">{{ project.actualCost }} / {{ project.budget }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="progress">
+                <th mat-header-cell *matHeaderCellDef>{{ i18nKeys.projectManagement.progress | translate }}</th>
+                <td mat-cell *matCellDef="let project">{{ project.progress }}%</td>
+              </ng-container>
+
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef>{{ i18nKeys.common.actions | translate }}</th>
+                <td mat-cell *matCellDef="let project">
+                  <button mat-button (click)="selectProject(project.id)">{{ i18nKeys.common.view | translate }}</button>
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="displayedProjectColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: displayedProjectColumns;"></tr>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="panel">
+        <mat-card-header>
+          <mat-card-title>{{ i18nKeys.projectManagement.quickCreateProject | translate }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form class="form-grid" [formGroup]="projectForm" (ngSubmit)="createProject()">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.name | translate }}</mat-label>
+              <input matInput [formControl]="projectName" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.key | translate }}</mat-label>
+              <input matInput [formControl]="projectKey" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.budget | translate }}</mat-label>
+              <input matInput type="number" [formControl]="projectBudget" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.ownerEmail | translate }}</mat-label>
+              <input matInput [formControl]="projectOwnerEmail" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.startDate | translate }}</mat-label>
+              <input matInput type="date" [formControl]="projectStartDate" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.endDate | translate }}</mat-label>
+              <input matInput type="date" [formControl]="projectEndDate" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="wide">
+              <mat-label>{{ i18nKeys.projectManagement.defaultWorkflow | translate }}</mat-label>
+              <mat-select [formControl]="projectDefaultWorkflowDefinitionId">
+                <mat-option value="">{{ i18nKeys.projectManagement.defaultWorkflowNone | translate }}</mat-option>
+                @for (workflow of workflows(); track workflow.id) {
+                  <mat-option [value]="workflow.id">{{ workflow.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="wide">
+              <mat-label>{{ i18nKeys.projectManagement.description | translate }}</mat-label>
+              <textarea matInput rows="3" [formControl]="projectDescription"></textarea>
+            </mat-form-field>
+            <button mat-flat-button color="primary" type="submit">
+              <mat-icon>add</mat-icon>
+              {{ i18nKeys.common.add | translate }}
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="panel">
+        <mat-card-header>
+          <mat-card-title>{{ i18nKeys.projectManagement.workflows | translate }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form class="form-grid" [formGroup]="workflowForm" (ngSubmit)="createWorkflow()">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.workflowName | translate }}</mat-label>
+              <input matInput [formControl]="workflowName" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18nKeys.projectManagement.workflowDescription | translate }}</mat-label>
+              <input matInput [formControl]="workflowDescription" />
+            </mat-form-field>
+            <div class="wide inline-check">
+              <mat-checkbox [formControl]="workflowIsDefault">{{ i18nKeys.projectManagement.workflowDefault | translate }}</mat-checkbox>
+            </div>
+            <div class="wide step-list">
+              <div class="section-title">{{ i18nKeys.projectManagement.workflowSteps | translate }}</div>
+              @for (step of workflowSteps(); track $index) {
+                <div class="step-row">
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ i18nKeys.projectManagement.stepName | translate }}</mat-label>
+                    <input matInput [value]="step.name" (input)="updateWorkflowStep($index, { name: $any($event.target).value })" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ i18nKeys.projectManagement.role | translate }}</mat-label>
+                    <mat-select [value]="step.role" (valueChange)="updateWorkflowStep($index, { role: $event })">
+                      @for (key of projectRoleKeys; track $index) {
+                        <mat-option [value]="$index">{{ key | translate }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  <mat-checkbox [checked]="step.autoAssignToRole" (change)="updateWorkflowStep($index, { autoAssignToRole: $event.checked })">
+                    {{ i18nKeys.projectManagement.autoAssignToRole | translate }}
+                  </mat-checkbox>
+                  <button mat-icon-button type="button" (click)="removeWorkflowStep($index)" [disabled]="workflowSteps().length <= 1">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+              <button mat-stroked-button type="button" (click)="addWorkflowStep()">
+                <mat-icon>add</mat-icon>
+                {{ i18nKeys.projectManagement.addStep | translate }}
+              </button>
+            </div>
+            <button mat-flat-button color="primary" type="submit">
+              <mat-icon>schema</mat-icon>
+              {{ i18nKeys.projectManagement.createWorkflow | translate }}
+            </button>
+          </form>
+
+          <div class="chip-wrap">
+            @for (workflow of workflows(); track workflow.id) {
+              <mat-chip>
+                {{ workflow.name }}
+                @if (workflow.isDefault) {
+                  · {{ i18nKeys.projectManagement.workflowDefault | translate }}
+                }
+              </mat-chip>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="center-column">
+      @if (selectedProject(); as project) {
+        <mat-card class="panel">
+          <mat-card-header>
+            <mat-card-title>{{ project.name }} · {{ project.key }}</mat-card-title>
+            <mat-card-subtitle>{{ project.description || (i18nKeys.projectManagement.details | translate) }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-tab-group>
+              <mat-tab [label]="i18nKeys.projectManagement.iterations | translate">
+                <div class="tab-content split-section">
+                  <div class="list-panel">
+                    <div class="section-title">{{ i18nKeys.projectManagement.iterations | translate }}</div>
+                    <mat-chip-set>
+                      @for (iteration of project.iterations; track iteration.id) {
+                        <mat-chip>{{ iteration.code }} · {{ iteration.name }}</mat-chip>
+                      }
+                    </mat-chip-set>
+                  </div>
+
+                  <form class="form-grid compact" [formGroup]="iterationForm" (ngSubmit)="createIteration()">
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.name | translate }}</mat-label>
+                      <input matInput [formControl]="iterationName" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.code | translate }}</mat-label>
+                      <input matInput [formControl]="iterationCode" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.startDate | translate }}</mat-label>
+                      <input matInput type="date" [formControl]="iterationStartDate" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.endDate | translate }}</mat-label>
+                      <input matInput type="date" [formControl]="iterationEndDate" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline" class="wide">
+                      <mat-label>{{ i18nKeys.projectManagement.goal | translate }}</mat-label>
+                      <textarea matInput rows="2" [formControl]="iterationGoal"></textarea>
+                    </mat-form-field>
+                    <button mat-stroked-button type="submit">
+                      <mat-icon>add_task</mat-icon>
+                      {{ i18nKeys.projectManagement.addIteration | translate }}
+                    </button>
+                  </form>
+                </div>
+              </mat-tab>
+
+              <mat-tab [label]="i18nKeys.projectManagement.members | translate">
+                <div class="tab-content split-section">
+                  <div class="member-list">
+                    @for (member of project.members; track member.id) {
+                      <article class="member-card">
+                        <strong>{{ member.displayName }}</strong>
+                        <span>{{ member.email }}</span>
+                        <div class="meta-row">
+                          <mat-chip>{{ projectRoleKeys[member.role] | translate }}</mat-chip>
+                          <span>{{ member.allocationPercent }}%</span>
+                        </div>
+                      </article>
+                    }
+                  </div>
+
+                  <form class="form-grid compact" [formGroup]="memberForm" (ngSubmit)="addMember()">
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.displayName | translate }}</mat-label>
+                      <input matInput [formControl]="memberDisplayName" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.assigneeEmail | translate }}</mat-label>
+                      <input matInput [formControl]="memberEmail" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.role | translate }}</mat-label>
+                      <mat-select [formControl]="memberRole">
+                        @for (key of projectRoleKeys; track $index) {
+                          <mat-option [value]="$index">{{ key | translate }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.allocationPercent | translate }}</mat-label>
+                      <input matInput type="number" [formControl]="memberAllocationPercent" />
+                    </mat-form-field>
+                    <button mat-flat-button color="primary" type="submit">
+                      <mat-icon>person_add</mat-icon>
+                      {{ i18nKeys.projectManagement.addMember | translate }}
+                    </button>
+                  </form>
+                </div>
+              </mat-tab>
+
+              <mat-tab [label]="i18nKeys.projectManagement.tasks | translate">
+                <div class="tab-content task-builder">
+                  <form class="form-grid compact" [formGroup]="taskForm" (ngSubmit)="createTask()">
+                    <mat-form-field appearance="outline" class="wide">
+                      <mat-label>{{ i18nKeys.projectManagement.taskTitle | translate }}</mat-label>
+                      <input matInput [formControl]="taskTitle" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.iteration | translate }}</mat-label>
+                      <mat-select [formControl]="taskIterationId">
+                        @for (iteration of project.iterations; track iteration.id) {
+                          <mat-option [value]="iteration.id">{{ iteration.name }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.defaultWorkflow | translate }}</mat-label>
+                      <mat-select [formControl]="taskWorkflowDefinitionId">
+                        <mat-option value="">{{ project.defaultWorkflowName || (i18nKeys.projectManagement.defaultWorkflowNone | translate) }}</mat-option>
+                        @for (workflow of workflows(); track workflow.id) {
+                          <mat-option [value]="workflow.id">{{ workflow.name }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.priority | translate }}</mat-label>
+                      <mat-select [formControl]="taskPriority">
+                        @for (key of priorityKeys; track $index) {
+                          <mat-option [value]="$index">{{ key | translate }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.assigneeEmail | translate }}</mat-label>
+                      <input matInput [formControl]="taskAssigneeEmail" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.estimateHours | translate }}</mat-label>
+                      <input matInput type="number" [formControl]="taskEstimateHours" />
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ i18nKeys.projectManagement.dueDate | translate }}</mat-label>
+                      <input matInput type="date" [formControl]="taskDueDate" />
+                    </mat-form-field>
+
+                    <div class="wide editor-shell">
+                      <div class="editor-toolbar">
+                        <span>{{ i18nKeys.projectManagement.description | translate }}</span>
+                        <div>
+                          <button mat-button type="button" (click)="insertMarkdown('taskDescription', '## ')">H2</button>
+                          <button mat-button type="button" (click)="insertMarkdown('taskDescription', '- ')">•</button>
+                          <button mat-button type="button" (click)="insertMarkdown('taskDescription', '` `')">&lt;/&gt;</button>
+                          <label class="upload-trigger">
+                            <input type="file" accept="image/*" (change)="uploadEditorImage($event, 'taskDescription')" />
+                            {{ i18nKeys.projectManagement.uploadImage | translate }}
+                          </label>
+                        </div>
+                      </div>
+                      <div class="editor-grid">
+                        <mat-form-field appearance="outline">
+                          <textarea matInput rows="8" [formControl]="taskDescription"></textarea>
+                        </mat-form-field>
+                        <div class="preview-panel" [innerHTML]="taskDescriptionPreviewHtml()"></div>
+                      </div>
+                    </div>
+
+                    <div class="wide editor-shell">
+                      <div class="editor-toolbar">
+                        <span>{{ i18nKeys.projectManagement.executionContent | translate }}</span>
+                        <div>
+                          <button mat-button type="button" (click)="insertMarkdown('taskExecution', '### ')">H3</button>
+                          <button mat-button type="button" (click)="insertMarkdown('taskExecution', '- ')">•</button>
+                          <label class="upload-trigger">
+                            <input type="file" accept="image/*" (change)="uploadEditorImage($event, 'taskExecution')" />
+                            {{ i18nKeys.projectManagement.uploadImage | translate }}
+                          </label>
+                        </div>
+                      </div>
+                      <div class="editor-grid">
+                        <mat-form-field appearance="outline">
+                          <textarea matInput rows="8" [formControl]="taskExecutionContent"></textarea>
+                        </mat-form-field>
+                        <div class="preview-panel" [innerHTML]="taskExecutionPreviewHtml()"></div>
+                      </div>
+                    </div>
+
+                    <button mat-flat-button color="primary" type="submit">
+                      <mat-icon>task_alt</mat-icon>
+                      {{ i18nKeys.projectManagement.quickCreateTask | translate }}
+                    </button>
+                  </form>
+
+                  <div class="kanban-grid">
+                    <div class="kanban-column">
+                      <h3>{{ i18nKeys.projectManagement.todo | translate }}</h3>
+                      @for (item of todoItems(); track item.id) {
+                        <article class="task-card" (click)="selectWorkItem(item.id)">
+                          <strong>{{ item.title }}</strong>
+                          <span>{{ item.iterationName }} · {{ item.estimateHours }}h</span>
+                          <div class="task-actions">
+                            <button mat-button type="button" (click)="moveTask(item, WorkItemStatus.InProgress); $event.stopPropagation()">
+                              {{ i18nKeys.projectManagement.start | translate }}
+                            </button>
+                          </div>
+                        </article>
+                      }
+                    </div>
+                    <div class="kanban-column">
+                      <h3>{{ i18nKeys.projectManagement.inProgress | translate }}</h3>
+                      @for (item of inProgressItems(); track item.id) {
+                        <article class="task-card active" (click)="selectWorkItem(item.id)">
+                          <strong>{{ item.title }}</strong>
+                          <span>{{ item.assigneeEmail || '-' }}</span>
+                          <div class="task-actions">
+                            <button mat-button type="button" (click)="moveTask(item, WorkItemStatus.InReview); $event.stopPropagation()">
+                              {{ i18nKeys.projectManagement.review | translate }}
+                            </button>
+                          </div>
+                        </article>
+                      }
+                    </div>
+                    <div class="kanban-column">
+                      <h3>{{ i18nKeys.projectManagement.review | translate }}</h3>
+                      @for (item of reviewItems(); track item.id) {
+                        <article class="task-card review" (click)="selectWorkItem(item.id)">
+                          <strong>{{ item.title }}</strong>
+                          <span>{{ item.workflowName || '-' }}</span>
+                          <div class="task-actions">
+                            <button mat-button type="button" (click)="moveTask(item, WorkItemStatus.Done); $event.stopPropagation()">
+                              {{ i18nKeys.projectManagement.done | translate }}
+                            </button>
+                          </div>
+                        </article>
+                      }
+                    </div>
+                    <div class="kanban-column">
+                      <h3>{{ i18nKeys.projectManagement.done | translate }}</h3>
+                      @for (item of doneItems(); track item.id) {
+                        <article class="task-card done" (click)="selectWorkItem(item.id)">
+                          <strong>{{ item.title }}</strong>
+                          <span>{{ item.actualHours }}h</span>
+                        </article>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </mat-tab>
+            </mat-tab-group>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <mat-card class="panel empty-panel">
+          <mat-card-content>{{ i18nKeys.projectManagement.selectProject | translate }}</mat-card-content>
+        </mat-card>
+      }
+    </div>
+
+    <div class="right-column">
+      @if (selectedWorkItem(); as item) {
+        <mat-card class="panel sticky-panel">
+          <mat-card-header>
+            <mat-card-title>{{ item.title }}</mat-card-title>
+            <mat-card-subtitle>{{ item.workflowName || (i18nKeys.projectManagement.defaultWorkflowNone | translate) }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content class="detail-stack">
+            <div class="meta-grid">
+              <div>
+                <span>{{ i18nKeys.projectManagement.priority | translate }}</span>
+                <strong>{{ priorityKeys[item.priority] | translate }}</strong>
+              </div>
+              <div>
+                <span>{{ i18nKeys.projectManagement.status | translate }}</span>
+                <strong>{{ workItemStatusKeys[item.status] | translate }}</strong>
+              </div>
+              <div>
+                <span>{{ i18nKeys.projectManagement.assigneeEmail | translate }}</span>
+                <strong>{{ item.assigneeEmail || '-' }}</strong>
+              </div>
+              <div>
+                <span>{{ i18nKeys.projectManagement.actualHours | translate }}</span>
+                <strong>{{ item.actualHours }} / {{ item.estimateHours }}h</strong>
+              </div>
+            </div>
+
+            <div class="preview-panel" [innerHTML]="renderMarkdown(item.description || '')"></div>
+
+            <form class="detail-form" [formGroup]="executionForm" (ngSubmit)="saveExecution()">
+              <div class="editor-toolbar">
+                <span>{{ i18nKeys.projectManagement.executionContent | translate }}</span>
+                <div>
+                  <button mat-button type="button" (click)="insertMarkdown('selectedExecution', '### ')">H3</button>
+                  <button mat-button type="button" (click)="insertMarkdown('selectedExecution', '- ')">•</button>
+                  <label class="upload-trigger">
+                    <input type="file" accept="image/*" (change)="uploadEditorImage($event, 'selectedExecution')" />
+                    {{ i18nKeys.projectManagement.uploadImage | translate }}
+                  </label>
+                </div>
+              </div>
+              <div class="editor-grid single-column">
+                <mat-form-field appearance="outline">
+                  <textarea matInput rows="8" [formControl]="selectedExecutionContent"></textarea>
+                </mat-form-field>
+                <div class="preview-panel" [innerHTML]="selectedExecutionPreviewHtml()"></div>
+              </div>
+              <button mat-flat-button color="primary" type="submit">{{ i18nKeys.common.save | translate }}</button>
+            </form>
+
+            <form class="detail-form" [formGroup]="commentForm" (ngSubmit)="addComment()">
+              <div class="editor-toolbar">
+                <span>{{ i18nKeys.projectManagement.comments | translate }}</span>
+                <label class="upload-trigger">
+                  <input type="file" accept="image/*" (change)="uploadEditorImage($event, 'comment')" />
+                  {{ i18nKeys.projectManagement.uploadImage | translate }}
+                </label>
+              </div>
+              <div class="editor-grid single-column">
+                <mat-form-field appearance="outline">
+                  <textarea matInput rows="6" [formControl]="commentContent"></textarea>
+                </mat-form-field>
+                <div class="preview-panel" [innerHTML]="commentPreviewHtml()"></div>
+              </div>
+              <button mat-stroked-button type="submit">{{ i18nKeys.projectManagement.comment | translate }}</button>
+            </form>
+
+            <form class="form-grid compact detail-form" [formGroup]="timeEntryForm" (ngSubmit)="logTime()">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ i18nKeys.projectManagement.workDate | translate }}</mat-label>
+                <input matInput type="date" [formControl]="timeWorkDate" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ i18nKeys.projectManagement.actualHours | translate }}</mat-label>
+                <input matInput type="number" [formControl]="timeHours" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="wide">
+                <mat-label>{{ i18nKeys.projectManagement.description | translate }}</mat-label>
+                <textarea matInput rows="2" [formControl]="timeDescription"></textarea>
+              </mat-form-field>
+              <button mat-stroked-button type="submit">{{ i18nKeys.projectManagement.logTime | translate }}</button>
+            </form>
+
+            <div class="activity-list">
+              <div class="section-title">{{ i18nKeys.projectManagement.activities | translate }}</div>
+              @for (activity of activities(); track activity.id) {
+                <article class="activity-card">
+                  <div class="activity-head">
+                    <mat-chip>{{ activityTypeKeys[activity.type] | translate }}</mat-chip>
+                    <span>{{ activity.operatorEmail }}</span>
+                  </div>
+                  <div class="preview-panel activity-content" [innerHTML]="renderMarkdown(activity.content)"></div>
+                  @if (activity.attachmentUrl) {
+                    <a [href]="activity.attachmentUrl" target="_blank" rel="noopener">{{ i18nKeys.projectManagement.uploadImage | translate }}</a>
+                  }
+                </article>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <mat-card class="panel empty-panel">
+          <mat-card-content>{{ i18nKeys.projectManagement.noTasks | translate }}</mat-card-content>
+        </mat-card>
+      }
+    </div>
+  </div>
+</section>

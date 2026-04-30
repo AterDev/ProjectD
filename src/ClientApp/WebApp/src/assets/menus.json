@@ -1,0 +1,20 @@
+[
+    {
+        "name": "menu.projectManagement",
+        "path": null,
+        "accessCode": "project-management",
+        "icon": "workspaces",
+        "sort": 0,
+        "menuType": 0,
+        "children": [
+            {
+                "name": "menu.projectPortfolio",
+                "path": "/project-management",
+                "accessCode": "project-management-index",
+                "icon": "dashboard_customize",
+                "sort": 0,
+                "menuType": 0
+            }
+        ]
+    }
+]
