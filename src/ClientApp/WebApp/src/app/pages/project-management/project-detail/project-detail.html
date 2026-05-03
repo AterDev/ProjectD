@@ -1,0 +1,130 @@
+<section class="pm-page">
+  @if (project(); as currentProject) {
+    <header class="pm-page-hero">
+      <div>
+        <p class="eyebrow">{{ i18nKeys.projectManagement.projectCommandCenter | translate }}</p>
+        <h1>{{ currentProject.name }}</h1>
+        <p>{{ currentProject.description || (i18nKeys.projectManagement.projectSetupDesc | translate) }}</p>
+      </div>
+      <div class="pm-actions">
+        <a mat-stroked-button [routerLink]="['/project-management/projects']"><mat-icon>arrow_back</mat-icon>{{ i18nKeys.projectManagement.projectPortfolio | translate }}</a>
+        <a mat-flat-button color="primary" [routerLink]="['/project-management/projects', currentProject.id, 'board']"><mat-icon>view_kanban</mat-icon>{{ i18nKeys.projectManagement.taskBoard | translate }}</a>
+        <button mat-stroked-button (click)="exportReport()"><mat-icon>download</mat-icon>{{ i18nKeys.projectManagement.exportReport | translate }}</button>
+      </div>
+    </header>
+
+    <div class="pm-metrics">
+      <mat-card><span>{{ i18nKeys.projectManagement.status | translate }}</span><strong>{{ projectStatusKeys[currentProject.status] | translate }}</strong></mat-card>
+      <mat-card><span>{{ i18nKeys.projectManagement.iterations | translate }}</span><strong>{{ currentProject.iterationCount }}</strong></mat-card>
+      <mat-card><span>{{ i18nKeys.projectManagement.tasks | translate }}</span><strong>{{ currentProject.workItemCount }}</strong></mat-card>
+      <mat-card><span>{{ i18nKeys.projectManagement.doneTasks | translate }}</span><strong>{{ currentProject.doneWorkItemCount }}</strong></mat-card>
+    </div>
+
+    <div class="pm-two-columns wide-left">
+      <mat-card class="pm-panel">
+        <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.details | translate }}</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <div class="pm-meta-grid">
+            <span><strong>{{ i18nKeys.projectManagement.key | translate }}</strong>{{ currentProject.key }}</span>
+            <span><strong>{{ i18nKeys.projectManagement.ownerEmail | translate }}</strong>{{ currentProject.ownerEmail || '-' }}</span>
+            <span><strong>{{ i18nKeys.projectManagement.startDate | translate }}</strong>{{ currentProject.plannedStartDate | date }}</span>
+            <span><strong>{{ i18nKeys.projectManagement.endDate | translate }}</strong>{{ currentProject.plannedEndDate | date }}</span>
+            <span><strong>{{ i18nKeys.projectManagement.defaultWorkflow | translate }}</strong>{{ currentProject.defaultWorkflowName || (i18nKeys.projectManagement.defaultWorkflowNone | translate) }}</span>
+          </div>
+
+          <h3>{{ i18nKeys.projectManagement.versionRoadmap | translate }}</h3>
+          <div class="pm-card-grid compact-grid">
+            @for (iteration of currentProject.iterations; track iteration.id) {
+              <article class="pm-mini-card">
+                <strong>{{ iteration.name }}</strong>
+                <small>{{ iteration.code }} · {{ iteration.startDate | date }} - {{ iteration.endDate | date }}</small>
+                <p>{{ iteration.goal || (i18nKeys.projectManagement.noGoal | translate) }}</p>
+              </article>
+            } @empty {
+              <div class="empty-inline">{{ i18nKeys.projectManagement.noIterations | translate }}</div>
+            }
+          </div>
+
+          <h3>{{ i18nKeys.projectManagement.members | translate }}</h3>
+          <div class="pm-card-grid compact-grid">
+            @for (member of currentProject.members; track member.id) {
+              <article class="pm-mini-card">
+                <strong>{{ member.displayName }}</strong>
+                <small>{{ member.email }} · {{ projectRoleKeys[member.role] | translate }}</small>
+                <p>{{ i18nKeys.projectManagement.allocationPercent | translate }}: {{ member.allocationPercent }}%</p>
+              </article>
+            } @empty {
+              <div class="empty-inline">{{ i18nKeys.projectManagement.noMembers | translate }}</div>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <div class="pm-stack">
+        <mat-card class="pm-panel">
+          <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.addIteration | translate }}</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form class="pm-form" [formGroup]="iterationForm" (ngSubmit)="createIteration()">
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.name | translate }}</mat-label><input matInput formControlName="name"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.code | translate }}</mat-label><input matInput formControlName="code"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.goal | translate }}</mat-label><textarea matInput rows="2" formControlName="goal"></textarea></mat-form-field>
+              <div class="pm-form-row">
+                <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.startDate | translate }}</mat-label><input matInput type="date" formControlName="startDate"></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.endDate | translate }}</mat-label><input matInput type="date" formControlName="endDate"></mat-form-field>
+              </div>
+              <button mat-flat-button color="primary" type="submit" [disabled]="isSaving()">{{ i18nKeys.projectManagement.addIteration | translate }}</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="pm-panel">
+          <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.addMember | translate }}</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form class="pm-form" [formGroup]="memberForm" (ngSubmit)="addMember()">
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.assigneeEmail | translate }}</mat-label><input matInput formControlName="email"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.displayName | translate }}</mat-label><input matInput formControlName="displayName"></mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ i18nKeys.projectManagement.role | translate }}</mat-label>
+                <mat-select formControlName="role">
+                  @for (role of projectRoleKeys; track $index) { <mat-option [value]="$index">{{ role | translate }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.allocationPercent | translate }}</mat-label><input matInput type="number" formControlName="allocationPercent"></mat-form-field>
+              <button mat-flat-button color="primary" type="submit" [disabled]="isSaving()">{{ i18nKeys.projectManagement.addMember | translate }}</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="pm-panel">
+          <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.taskDispatch | translate }}</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form class="pm-form" [formGroup]="taskForm" (ngSubmit)="createTask()">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ i18nKeys.projectManagement.iteration | translate }}</mat-label>
+                <mat-select formControlName="projectIterationId">
+                  @for (iteration of currentProject.iterations; track iteration.id) { <mat-option [value]="iteration.id">{{ iteration.name }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ i18nKeys.projectManagement.defaultWorkflow | translate }}</mat-label>
+                <mat-select formControlName="workflowDefinitionId">
+                  <mat-option value="">{{ i18nKeys.projectManagement.defaultWorkflowNone | translate }}</mat-option>
+                  @for (workflow of workflows(); track workflow.id) { <mat-option [value]="workflow.id">{{ workflow.name }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.taskTitle | translate }}</mat-label><input matInput formControlName="title"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.assigneeEmail | translate }}</mat-label><input matInput formControlName="assigneeEmail"></mat-form-field>
+              <div class="pm-form-row">
+                <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.priority | translate }}</mat-label><mat-select formControlName="priority">@for (priority of priorityKeys; track $index) { <mat-option [value]="$index">{{ priority | translate }}</mat-option> }</mat-select></mat-form-field>
+                <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.dueDate | translate }}</mat-label><input matInput type="date" formControlName="dueDate"></mat-form-field>
+              </div>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.estimateHours | translate }}</mat-label><input matInput type="number" formControlName="estimateHours"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.acceptanceAndExecution | translate }}</mat-label><textarea matInput rows="3" formControlName="description"></textarea></mat-form-field>
+              <button mat-flat-button color="primary" type="submit" [disabled]="isSaving() || currentProject.iterations.length === 0">{{ i18nKeys.projectManagement.dispatchTask | translate }}</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  }
+</section>

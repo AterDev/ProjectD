@@ -7,6 +7,13 @@ export interface PageList<T> {
   pageIndex: number;
 }
 
+export interface WorkItemListQuery {
+  projectItemId?: string | null;
+  assigneeEmail?: string | null;
+  pageIndex?: number;
+  pageSize?: number;
+}
+
 export interface DashboardDto {
   projectCount: number;
   activeProjectCount: number;
@@ -287,10 +294,18 @@ export class ProjectManagementService {
     return this.http.post<WorkflowDefinitionDto>(`${this.baseUrl}/workflows`, dto);
   }
 
-  listWorkItems(projectItemId?: string) {
-    let params = new HttpParams().set('pageSize', 50);
-    if (projectItemId) {
-      params = params.set('projectItemId', projectItemId);
+  listWorkItems(queryOrProjectItemId?: string | WorkItemListQuery) {
+    const query: WorkItemListQuery = typeof queryOrProjectItemId === 'string'
+      ? { projectItemId: queryOrProjectItemId }
+      : queryOrProjectItemId ?? {};
+    let params = new HttpParams()
+      .set('pageIndex', query.pageIndex ?? 1)
+      .set('pageSize', query.pageSize ?? 50);
+    if (query.projectItemId) {
+      params = params.set('projectItemId', query.projectItemId);
+    }
+    if (query.assigneeEmail) {
+      params = params.set('assigneeEmail', query.assigneeEmail);
     }
     return this.http.get<PageList<WorkItemDto>>(`${this.baseUrl}/work-items`, { params });
   }
@@ -327,11 +342,10 @@ export class ProjectManagementService {
   uploadImage(file: File, workItemId?: string | null) {
     const formData = new FormData();
     formData.append('file', file);
-    if (workItemId) {
-      formData.append('workItemId', workItemId);
-    }
 
-    return this.http.post<UploadResult>(`${this.baseUrl}/uploads/images`, formData);
+    const params = workItemId ? new HttpParams().set('workItemId', workItemId) : undefined;
+
+    return this.http.post<UploadResult>(`${this.baseUrl}/uploads/images`, formData, { params });
   }
 
   listWorkflows() {

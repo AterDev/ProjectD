@@ -1,0 +1,93 @@
+<section class="pm-page">
+  @if (task(); as currentTask) {
+    <header class="pm-page-hero">
+      <div>
+        <p class="eyebrow">{{ currentTask.projectName }} · {{ currentTask.iterationName }}</p>
+        <h1>{{ currentTask.title }}</h1>
+        <p>{{ currentTask.description || (i18nKeys.projectManagement.acceptanceAndExecution | translate) }}</p>
+      </div>
+      <div class="pm-actions">
+        <button mat-stroked-button (click)="backToProject()"><mat-icon>arrow_back</mat-icon>{{ i18nKeys.projectManagement.projectCommandCenter | translate }}</button>
+        <a mat-stroked-button [routerLink]="['/project-management/projects', currentTask.projectItemId, 'board']"><mat-icon>view_kanban</mat-icon>{{ i18nKeys.projectManagement.taskBoard | translate }}</a>
+      </div>
+    </header>
+
+    <div class="pm-metrics">
+      <mat-card><span>{{ i18nKeys.projectManagement.status | translate }}</span><strong>{{ workItemStatusKeys[currentTask.status] | translate }}</strong></mat-card>
+      <mat-card><span>{{ i18nKeys.projectManagement.priority | translate }}</span><strong>{{ priorityKeys[currentTask.priority] | translate }}</strong></mat-card>
+      <mat-card><span>{{ i18nKeys.projectManagement.assigneeEmail | translate }}</span><strong>{{ currentTask.assigneeEmail || '-' }}</strong></mat-card>
+      <mat-card><span>{{ i18nKeys.projectManagement.actualHours | translate }}</span><strong>{{ currentTask.actualHours }} / {{ currentTask.estimateHours }}h</strong></mat-card>
+    </div>
+
+    <div class="pm-actions status-actions">
+      @for (status of [WorkItemStatus.Todo, WorkItemStatus.InProgress, WorkItemStatus.InReview, WorkItemStatus.Blocked, WorkItemStatus.Done]; track status) {
+        <button mat-stroked-button (click)="move(status)" [disabled]="currentTask.status === status">{{ workItemStatusKeys[status] | translate }}</button>
+      }
+    </div>
+
+    <div class="pm-two-columns wide-left">
+      <mat-card class="pm-panel">
+        <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.executionContent | translate }}</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <form class="pm-form" [formGroup]="executionForm" (ngSubmit)="saveExecution()">
+            <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.executionContent | translate }}</mat-label><textarea matInput rows="10" formControlName="executionContent"></textarea></mat-form-field>
+            <div class="pm-actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="isSaving()"><mat-icon>save</mat-icon>{{ i18nKeys.common.save | translate }}</button>
+              <label class="upload-button" mat-stroked-button>
+                <mat-icon>image</mat-icon>{{ i18nKeys.projectManagement.uploadImage | translate }}
+                <input type="file" accept="image/*" hidden (change)="uploadImage($event)">
+              </label>
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <div class="pm-stack">
+        <mat-card class="pm-panel">
+          <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.comment | translate }}</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form class="pm-form" [formGroup]="commentForm" (ngSubmit)="addComment()">
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.comment | translate }}</mat-label><textarea matInput rows="3" formControlName="content"></textarea></mat-form-field>
+              <button mat-flat-button color="primary" type="submit">{{ i18nKeys.projectManagement.comment | translate }}</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="pm-panel">
+          <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.timeLog | translate }}</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <form class="pm-form" [formGroup]="timeForm" (ngSubmit)="logTime()">
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.workDate | translate }}</mat-label><input matInput type="date" formControlName="workDate"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.actualHours | translate }}</mat-label><input matInput type="number" formControlName="hours"></mat-form-field>
+              <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.description | translate }}</mat-label><textarea matInput rows="2" formControlName="description"></textarea></mat-form-field>
+              <button mat-flat-button color="primary" type="submit">{{ i18nKeys.projectManagement.logTime | translate }}</button>
+            </form>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <mat-card class="pm-panel">
+      <mat-card-header><mat-card-title>{{ i18nKeys.projectManagement.activities | translate }}</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <div class="pm-timeline">
+          @for (activity of activities(); track activity.id) {
+            <article>
+              <mat-chip>{{ activityTypeKeys[activity.type] | translate }}</mat-chip>
+              <div>
+                <strong>{{ activity.operatorEmail || '-' }}</strong>
+                <small>{{ activity.createdTime | date:'short' }}</small>
+                <p>{{ activity.content }}</p>
+                @if (activity.attachmentUrl) { <a [href]="activity.attachmentUrl" target="_blank" rel="noopener">{{ activity.attachmentUrl }}</a> }
+              </div>
+            </article>
+          } @empty {
+            <div class="empty-inline">{{ i18nKeys.common.noData | translate }}</div>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    <mat-card class="pm-panel"><mat-card-content>{{ i18nKeys.projectManagement.noTasks | translate }}</mat-card-content></mat-card>
+  }
+</section>

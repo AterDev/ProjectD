@@ -65,11 +65,12 @@ var adminService = builder.AddProject<Projects.AdminService>("AdminService")
     .WithParentRelationship(serviceGroup);
 
 // run frontend app, you should install npm packages first
-//var webApp = builder.AddJavaScriptApp("frontend", "../ClientApp/WebApp")
-//    .WithPnpm()
-//    .WithUrl("http://localhost:4200")
-//    .WaitFor(adminService)
-//    .WithParentRelationship(serviceGroup);
+var webApp = builder.AddJavaScriptApp("frontend", "../ClientApp/WebApp")
+    .WithPnpm()
+    .WithHttpEndpoint(port: 4200, env: "PORT")
+    .WithEnvironment("ADMIN_SERVICE_URL", adminService.GetEndpoint("https"))
+    .WaitFor(adminService)
+    .WithParentRelationship(serviceGroup);
 
 if (database != null)
 {

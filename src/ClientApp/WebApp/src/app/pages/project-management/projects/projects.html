@@ -1,0 +1,75 @@
+<section class="pm-page">
+  <header class="pm-page-hero">
+    <div>
+      <p class="eyebrow">{{ i18nKeys.projectManagement.projectPortfolio | translate }}</p>
+      <h1>{{ i18nKeys.projectManagement.projectSetup | translate }}</h1>
+      <p>{{ i18nKeys.projectManagement.projectSetupDesc | translate }}</p>
+    </div>
+    <a mat-stroked-button [routerLink]="['/project-management/workflows']">
+      <mat-icon>schema</mat-icon>
+      {{ i18nKeys.projectManagement.workflowGovernance | translate }}
+    </a>
+  </header>
+
+  <div class="pm-two-columns wide-left">
+    <mat-card class="pm-panel">
+      <mat-card-header>
+        <mat-card-title>{{ i18nKeys.projectManagement.projectPortfolio | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ i18nKeys.projectManagement.projectPortfolioDesc | translate }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>{{ i18nKeys.common.search | translate }}</mat-label>
+          <input matInput [value]="keyword()" (input)="keyword.set($any($event.target).value)">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+
+        <div class="pm-card-grid">
+          @for (project of visibleProjects(); track project.id) {
+            <article class="pm-project-card">
+              <div>
+                <strong>{{ project.name }}</strong>
+                <small>{{ project.key }} · {{ project.ownerEmail || '-' }}</small>
+              </div>
+              <div class="pm-progress"><span>{{ i18nKeys.projectManagement.progress | translate }}</span><strong>{{ projectProgress(project) }}%</strong></div>
+              <div class="pm-meta-line">
+                <span>{{ i18nKeys.projectManagement.tasks | translate }}: {{ project.workItemCount }}</span>
+                <span>{{ i18nKeys.projectManagement.doneTasks | translate }}: {{ project.doneWorkItemCount }}</span>
+              </div>
+              <div class="pm-actions compact">
+                <a mat-flat-button color="primary" [routerLink]="['/project-management/projects', project.id]">{{ i18nKeys.common.view | translate }}</a>
+                <a mat-stroked-button [routerLink]="['/project-management/projects', project.id, 'board']">{{ i18nKeys.projectManagement.taskBoard | translate }}</a>
+              </div>
+            </article>
+          } @empty {
+            <div class="empty-inline">{{ i18nKeys.common.noData | translate }}</div>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="pm-panel">
+      <mat-card-header>
+        <mat-card-title>{{ i18nKeys.projectManagement.quickCreateProject | translate }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <form class="pm-form" [formGroup]="projectForm" (ngSubmit)="createProject()">
+          <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.key | translate }}</mat-label><input matInput formControlName="key"></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.name | translate }}</mat-label><input matInput formControlName="name"></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.ownerEmail | translate }}</mat-label><input matInput formControlName="ownerEmail"></mat-form-field>
+          <div class="pm-form-row">
+            <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.startDate | translate }}</mat-label><input matInput type="date" formControlName="plannedStartDate"></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.endDate | translate }}</mat-label><input matInput type="date" formControlName="plannedEndDate"></mat-form-field>
+          </div>
+          <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.budget | translate }}</mat-label><input matInput type="number" formControlName="budget"></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.estimateHours | translate }}</mat-label><input matInput type="number" formControlName="estimatedDays"></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>{{ i18nKeys.projectManagement.description | translate }}</mat-label><textarea matInput rows="4" formControlName="description"></textarea></mat-form-field>
+          <button mat-flat-button color="primary" type="submit" [disabled]="isSaving()">
+            <mat-icon>add</mat-icon>
+            {{ i18nKeys.projectManagement.createProject | translate }}
+          </button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</section>

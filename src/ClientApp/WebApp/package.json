@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "pnpm i18n:keys && ng serve",
+    "dev": "pnpm i18n:keys && node scripts/serve.mjs",
+    "start": "pnpm i18n:keys && node scripts/serve.mjs",
     "build": "pnpm i18n:keys && ng build",
     "watch": "ng build --watch --configuration development",
     "i18n:keys": "node scripts/i18n-keys.js"

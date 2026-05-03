@@ -30,7 +30,6 @@ export class LayoutComponent {
   ) {
     router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
-        console.log(event);
         this.isLogin = this.auth.isLogin;
         this.isAdmin = this.auth.isAdmin;
         this.username = this.auth.userName;
@@ -54,7 +53,7 @@ export class LayoutComponent {
 
   logout(): void {
     this.auth.logout();
-    this.router.navigateByUrl('/index');
+    this.router.navigateByUrl('/login');
     location.reload();
   }
 

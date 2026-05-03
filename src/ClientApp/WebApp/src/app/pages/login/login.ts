@@ -34,7 +34,7 @@ export class Login implements OnInit, AfterViewInit {
     private router: Router
   ) {
     if (authService.isLogin) {
-      this.router.navigate(['/project-management']);
+      this.router.navigate(['/project-management/workspace']);
     }
   }
 
@@ -116,7 +116,7 @@ export class Login implements OnInit, AfterViewInit {
         next: (res) => {
           this.isLoading.set(false);
           this.authService.saveUserInfo(res);
-          this.router.navigate(['/project-management']);
+          this.router.navigate(['/project-management/workspace']);
         },
         error: (error: any) => {
           this.isLoading.set(false);

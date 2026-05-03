@@ -1,8 +1,19 @@
 <mat-toolbar class="d-flex flex-row gap-1 header">
-  <div class="d-flex gap-1">
-    <button mat-button [routerLink]="['/index']" routerLinkActive="active">{{i18n.home | translate}}</button>
+  <div class="d-flex gap-2 align-items-center product-header">
+    <button mat-button [routerLink]="['/project-management/workspace']" routerLinkActive="active" class="brand-button">
+      <mat-icon>hub</mat-icon>
+      <span>{{i18n.projectManagement.product | translate}}</span>
+    </button>
+    <button mat-button [routerLink]="['/project-management/my-tasks']" routerLinkActive="active">
+      <mat-icon>assignment_ind</mat-icon>
+      <span>{{i18n.projectManagement.myTasks | translate}}</span>
+    </button>
+    <button mat-button [routerLink]="['/project-management/board']" routerLinkActive="active">
+      <mat-icon>view_kanban</mat-icon>
+      <span>{{i18n.projectManagement.taskBoard | translate}}</span>
+    </button>
   </div>
-  <span style="display:flex;flex:1 1 auto"></span>
+  <span class="toolbar-spacer"></span>
   <div class="d-flex align-items-center align-content-center">
     <mat-button-toggle-group (change)="setLanguage($event.value)" value="zh-CN" aria-label="Language" class="me-2">
       <mat-button-toggle value="zh-CN">中</mat-button-toggle>
@@ -18,6 +29,16 @@
         {{i18n.hello| translate}},
         {{username}}
       </span>
+      @if (isAdmin) {
+      <button mat-menu-item [routerLink]="['/admin']">
+        <span>{{i18n.menu.adminCenter | translate}}</span>
+        <mat-icon>admin_panel_settings</mat-icon>
+      </button>
+      <button mat-menu-item [routerLink]="['/project-management/workflows']">
+        <span>{{i18n.projectManagement.workflowGovernance | translate}}</span>
+        <mat-icon>schema</mat-icon>
+      </button>
+      }
       <button mat-menu-item (click)="logout()">
         <span>{{i18n.login.logout| translate}}</span>
         <mat-icon>exit_to_app</mat-icon>

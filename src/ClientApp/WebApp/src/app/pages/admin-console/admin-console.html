@@ -1,0 +1,20 @@
+<section class="admin-console-shell">
+  <mat-card class="admin-hero-card">
+    <mat-card-header>
+      <mat-card-title>{{ i18nKeys.menu.adminCenter | translate }}</mat-card-title>
+      <mat-card-subtitle>{{ i18nKeys.menu.adminCenterDesc | translate }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="admin-console-grid">
+        <a mat-stroked-button [routerLink]="['/project-management/workflows']">
+          <mat-icon>schema</mat-icon>
+          {{ i18nKeys.projectManagement.workflowGovernance | translate }}
+        </a>
+        <a mat-stroked-button [routerLink]="['/project-management/projects']">
+          <mat-icon>workspaces</mat-icon>
+          {{ i18nKeys.projectManagement.projectPortfolio | translate }}
+        </a>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</section>

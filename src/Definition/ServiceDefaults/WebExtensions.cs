@@ -163,6 +163,10 @@ public static class WebExtensions
                 }
             );
             c.CustomSchemaIds(type => type.FullName ?? type.Name);
+            c.MapType<IFormFile>(() => new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" });
+            c.MapType<FormFile>(() => new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" });
+            c.MapType<IFormFileCollection>(() => new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } });
+            c.MapType<FormFileCollection>(() => new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } });
             c.SchemaFilter<SwaggerSchemaFilter>();
             c.OperationFilter<SwagerOperationFilter>();
         });
@@ -416,3 +420,4 @@ public static class WebExtensions
         return services;
     }
 }
+

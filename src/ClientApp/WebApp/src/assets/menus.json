@@ -8,11 +8,43 @@
         "menuType": 0,
         "children": [
             {
-                "name": "menu.projectPortfolio",
-                "path": "/project-management",
+                "name": "menu.projectWorkspace",
+                "path": "/project-management/workspace",
                 "accessCode": "project-management-index",
-                "icon": "dashboard_customize",
+                "icon": "space_dashboard",
                 "sort": 0,
+                "menuType": 0
+            },
+            {
+                "name": "menu.myTasks",
+                "path": "/project-management/my-tasks",
+                "accessCode": "project-management-my-tasks",
+                "icon": "assignment_ind",
+                "sort": 1,
+                "menuType": 0
+            },
+            {
+                "name": "menu.taskBoard",
+                "path": "/project-management/board",
+                "accessCode": "project-management-board",
+                "icon": "view_kanban",
+                "sort": 2,
+                "menuType": 0
+            },
+            {
+                "name": "menu.iterationPlanning",
+                "path": "/project-management/projects",
+                "accessCode": "project-management-projects",
+                "icon": "workspaces",
+                "sort": 3,
+                "menuType": 0
+            },
+            {
+                "name": "menu.workflowGovernance",
+                "path": "/project-management/workflows",
+                "accessCode": "project-management-workflows",
+                "icon": "schema",
+                "sort": 4,
                 "menuType": 0
             }
         ]

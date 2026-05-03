@@ -175,9 +175,10 @@ public class ProjectManagementController(
     }
 
     [HttpPost("uploads/images")]
+    [Consumes("multipart/form-data")]
     public async Task<ActionResult<UploadResult>> UploadImage(
-        [FromForm] IFormFile file,
-        [FromForm] Guid? workItemId,
+        IFormFile file,
+        [FromQuery] Guid? workItemId,
         CancellationToken cancellationToken
     )
     {

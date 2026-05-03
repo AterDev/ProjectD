@@ -20,6 +20,9 @@ export class AuthGuard implements CanActivate {
       return true;
     }
     if (this.auth.isLogin) {
+      if (route.data['adminOnly'] && !this.auth.isAdmin) {
+        return this.router.parseUrl('/project-management');
+      }
       return true;
     }
     return this.router.parseUrl('/login');

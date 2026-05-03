@@ -1,0 +1,89 @@
+<section class="pm-page">
+  <header class="pm-page-hero">
+    <div>
+      <p class="eyebrow">{{ i18nKeys.projectManagement.product | translate }}</p>
+      <h1>{{ i18nKeys.projectManagement.userWorkspaceTitle | translate }}</h1>
+      <p>{{ i18nKeys.projectManagement.userWorkspaceSubtitle | translate }}</p>
+    </div>
+    <div class="pm-actions">
+      <a mat-flat-button color="primary" [routerLink]="['/project-management/projects']">
+        <mat-icon>add_business</mat-icon>
+        {{ i18nKeys.projectManagement.createProject | translate }}
+      </a>
+      <a mat-stroked-button [routerLink]="['/project-management/my-tasks']">
+        <mat-icon>assignment_ind</mat-icon>
+        {{ i18nKeys.projectManagement.myTasks | translate }}
+      </a>
+    </div>
+  </header>
+
+  <div class="pm-metrics">
+    <mat-card><span>{{ i18nKeys.projectManagement.projects | translate }}</span><strong>{{ dashboard()?.projectCount ?? 0 }}</strong></mat-card>
+    <mat-card><span>{{ i18nKeys.projectManagement.activeProjects | translate }}</span><strong>{{ dashboard()?.activeProjectCount ?? 0 }}</strong></mat-card>
+    <mat-card><span>{{ i18nKeys.projectManagement.tasks | translate }}</span><strong>{{ dashboard()?.workItemCount ?? 0 }}</strong></mat-card>
+    <mat-card><span>{{ i18nKeys.projectManagement.myTasks | translate }}</span><strong>{{ openMyTasks().length }}</strong></mat-card>
+  </div>
+
+  <div class="pm-two-columns">
+    <mat-card class="pm-panel">
+      <mat-card-header>
+        <mat-card-title>{{ i18nKeys.projectManagement.deliveryFlow | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ i18nKeys.projectManagement.deliveryFlowDesc | translate }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="pm-route-grid">
+          @for (item of deliveryLinks; track item.route) {
+            <a class="pm-route-card" [routerLink]="[item.route]">
+              <mat-icon>{{ item.icon }}</mat-icon>
+              <strong>{{ item.titleKey | translate }}</strong>
+              <span>{{ item.descriptionKey | translate }}</span>
+            </a>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="pm-panel">
+      <mat-card-header>
+        <mat-card-title>{{ i18nKeys.projectManagement.myTaskCommandCenter | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ i18nKeys.projectManagement.myTaskCommandCenterDesc | translate }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="pm-list">
+          @for (task of openMyTasks(); track task.id) {
+            <a class="pm-list-row" [routerLink]="['/project-management/tasks', task.id]">
+              <span class="priority-dot priority-{{ task.priority }}"></span>
+              <span class="pm-list-main"><strong>{{ task.title }}</strong><small>{{ task.projectName }} · {{ task.iterationName }}</small></span>
+              <mat-chip>{{ workItemStatusKeys[task.status] | translate }}</mat-chip>
+            </a>
+          } @empty {
+            <div class="empty-inline">{{ i18nKeys.projectManagement.noMyTasks | translate }}</div>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <mat-card class="pm-panel">
+    <mat-card-header>
+      <mat-card-title>{{ i18nKeys.projectManagement.projectPortfolio | translate }}</mat-card-title>
+      <mat-card-subtitle>{{ i18nKeys.projectManagement.projectPortfolioDesc | translate }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="pm-card-grid">
+        @for (project of projects(); track project.id) {
+          <article class="pm-project-card">
+            <div><strong>{{ project.name }}</strong><small>{{ project.key }} · {{ project.ownerEmail || '-' }}</small></div>
+            <div class="pm-progress"><span>{{ i18nKeys.projectManagement.progress | translate }}</span><strong>{{ projectProgress(project) }}%</strong></div>
+            <div class="pm-actions compact">
+              <a mat-button [routerLink]="['/project-management/projects', project.id]">{{ i18nKeys.common.view | translate }}</a>
+              <a mat-button [routerLink]="['/project-management/projects', project.id, 'board']">{{ i18nKeys.projectManagement.taskBoard | translate }}</a>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-inline">{{ i18nKeys.common.noData | translate }}</div>
+        }
+      </div>
+    </mat-card-content>
+  </mat-card>
+</section>

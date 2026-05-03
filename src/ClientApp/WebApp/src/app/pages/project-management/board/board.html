@@ -1,0 +1,55 @@
+<section class="pm-page">
+  <header class="pm-page-hero">
+    <div>
+      <p class="eyebrow">{{ i18nKeys.projectManagement.flowExecution | translate }}</p>
+      <h1>{{ i18nKeys.projectManagement.taskBoard | translate }}</h1>
+      <p>{{ i18nKeys.projectManagement.taskBoardDesc | translate }}</p>
+    </div>
+    <div class="pm-actions">
+      <mat-form-field appearance="outline" class="project-select">
+        <mat-label>{{ i18nKeys.projectManagement.selectProject | translate }}</mat-label>
+        <mat-select [value]="selectedProjectId()" (selectionChange)="changeProject($event.value)">
+          @for (project of projects(); track project.id) { <mat-option [value]="project.id">{{ project.name }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      @if (selectedProject(); as project) {
+        <a mat-stroked-button [routerLink]="['/project-management/projects', project.id]"><mat-icon>settings</mat-icon>{{ i18nKeys.projectManagement.projectSetup | translate }}</a>
+      }
+    </div>
+  </header>
+
+  @if (selectedProject(); as project) {
+    <div class="pm-board">
+      @for (status of columns; track status) {
+        <section class="pm-board-column">
+          <header>
+            <strong>{{ workItemStatusKeys[status] | translate }}</strong>
+            <span>{{ tasksByStatus(status).length }}</span>
+          </header>
+          <div class="pm-kanban-list">
+            @for (task of tasksByStatus(status); track task.id) {
+              <article class="pm-task-card">
+                <a [routerLink]="['/project-management/tasks', task.id]"><strong>{{ task.title }}</strong></a>
+                <small>{{ task.iterationName }} · {{ task.assigneeEmail || '-' }}</small>
+                <div class="pm-meta-line">
+                  <mat-chip>{{ priorityKeys[task.priority] | translate }}</mat-chip>
+                  <span>{{ task.estimateHours }}h / {{ task.actualHours }}h</span>
+                </div>
+                <div class="pm-actions compact">
+                  @if (status !== WorkItemStatus.Todo) { <button mat-button (click)="moveTask(task, WorkItemStatus.Todo)">{{ workItemStatusKeys[WorkItemStatus.Todo] | translate }}</button> }
+                  @if (status !== WorkItemStatus.InProgress) { <button mat-button (click)="moveTask(task, WorkItemStatus.InProgress)">{{ workItemStatusKeys[WorkItemStatus.InProgress] | translate }}</button> }
+                  @if (status !== WorkItemStatus.InReview) { <button mat-button (click)="moveTask(task, WorkItemStatus.InReview)">{{ workItemStatusKeys[WorkItemStatus.InReview] | translate }}</button> }
+                  @if (status !== WorkItemStatus.Done) { <button mat-button (click)="moveTask(task, WorkItemStatus.Done)">{{ workItemStatusKeys[WorkItemStatus.Done] | translate }}</button> }
+                </div>
+              </article>
+            } @empty {
+              <div class="empty-inline">{{ i18nKeys.common.noData | translate }}</div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <mat-card class="pm-panel"><mat-card-content>{{ i18nKeys.projectManagement.selectProject | translate }}</mat-card-content></mat-card>
+  }
+</section>

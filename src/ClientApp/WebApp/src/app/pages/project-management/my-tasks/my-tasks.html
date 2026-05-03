@@ -1,0 +1,45 @@
+<section class="pm-page">
+  <header class="pm-page-hero">
+    <div>
+      <p class="eyebrow">{{ i18nKeys.projectManagement.myTasks | translate }}</p>
+      <h1>{{ i18nKeys.projectManagement.myTaskCommandCenter | translate }}</h1>
+      <p>{{ i18nKeys.projectManagement.myTaskCommandCenterDesc | translate }}</p>
+    </div>
+    <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon>{{ i18nKeys.common.search | translate }}</button>
+  </header>
+
+  <div class="pm-metrics">
+    <mat-card><span>{{ i18nKeys.projectManagement.openTasks | translate }}</span><strong>{{ openTasks().length }}</strong></mat-card>
+    <mat-card><span>{{ i18nKeys.projectManagement.doneTasks | translate }}</span><strong>{{ doneTasks().length }}</strong></mat-card>
+  </div>
+
+  <mat-card class="pm-panel">
+    <mat-card-content>
+      <div class="pm-list">
+        @for (task of tasks(); track task.id) {
+          <article class="pm-list-row task-row">
+            <span class="priority-dot priority-{{ task.priority }}"></span>
+            <a class="pm-list-main" [routerLink]="['/project-management/tasks', task.id]">
+              <strong>{{ task.title }}</strong>
+              <small>{{ task.projectName }} · {{ task.iterationName }} · {{ task.assigneeEmail || '-' }}</small>
+            </a>
+            <mat-chip>{{ workItemStatusKeys[task.status] | translate }}</mat-chip>
+            <div class="pm-actions compact">
+              @if (task.status === WorkItemStatus.Todo) {
+                <button mat-button (click)="moveTask(task, WorkItemStatus.InProgress)">{{ i18nKeys.projectManagement.start | translate }}</button>
+              }
+              @if (task.status === WorkItemStatus.InProgress) {
+                <button mat-button (click)="moveTask(task, WorkItemStatus.InReview)">{{ i18nKeys.projectManagement.review | translate }}</button>
+              }
+              @if (task.status === WorkItemStatus.InReview) {
+                <button mat-button (click)="moveTask(task, WorkItemStatus.Done)">{{ i18nKeys.projectManagement.done | translate }}</button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-inline">{{ i18nKeys.projectManagement.noMyTasks | translate }}</div>
+        }
+      </div>
+    </mat-card-content>
+  </mat-card>
+</section>
