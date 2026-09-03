@@ -1,3 +1,27 @@
+# 2026-09-03 Perigon 基础框架升级记录
+
+## 升级方式
+
+- 使用 Perigon CLI `1.2.0` 执行 `perigon update`，27 个模板变更全部应用。
+- 重点同步了租户上下文与全局查询过滤器、EF Core 数据工厂、声明转换、Web 中间件、Hash/AES 安全实现、ImageSharp 图片验证码和 Excel 流式处理。
+- 清空迁移目录后，通过现有 `scripts/EFMigrations.ps1` 生成全新迁移 `20260903081227_PerigonTemplateUpdate`，包含当前完整模型及租户维度唯一索引。
+
+## 本轮兼容修复
+
+- 为 Toolkit 补齐免费的 SixLabors ImageSharp 依赖，并避免使用需要商业许可证的 Drawing 版本。
+- 保留 `TenantDbFactory` 兼容入口，新增 `AppDbFactory` 注册，避免现有模块构造函数失配。
+- 恢复本地文件存储注册与静态文件映射，并在迁移初始化和测试模型写入前设置租户上下文。
+- 补齐 Admin/Api 服务的 `Components:IsMultiTenant=false` 配置，保持本项目单租户默认行为。
+- 恢复业务异常的真实 HTTP 状态码，并为未处理请求异常增加日志。
+- 为 AdminService 增加 EF Core Design 依赖，使现有迁移脚本可继续使用。
+
+## 最终验证
+
+- `dotnet build .\ProjectD.slnx --nologo`：✅ 0 警告、0 错误。
+- `dotnet test --project .\tests\ApiTest\ApiTest.csproj --no-ansi --no-progress`：✅ 5/5 通过。
+
+---
+
 # 测试结果记录
 
 ## ✅ 本次验证范围
@@ -84,3 +108,43 @@
 - 测试：`tests/ApiTest/ApiTest.csproj` ✅ 5/5 通过
 
 可继续进入下一轮审查或提交阶段。
+
+---
+
+# 2026-09-03 最新模板手动更新后的回归修复
+
+## 修复内容
+
+- 移除 `SystemUserManager` 和 `ProjectManagementManager` 对已删除 `_isMultiTenant` 字段的依赖；单租户与多租户统一通过 `TenantId` 和 `ContextBase` 全局租户过滤处理。
+- 允许匿名登录先使用租户目录上下文解析默认租户，再绑定租户数据库上下文；租户数据写入仍强制要求有效 `TenantId`。
+- 租户索引约定仅改写唯一索引，非唯一外键索引交由 EF Core 关系约定维护，避免索引名称冲突。
+- 恢复 `BusinessException` 携带的真实 HTTP 状态码，修复预期 404/400 被错误返回为 500 的问题。
+
+## 回归验证
+
+- `dotnet build .\ProjectD.slnx --nologo`：✅ 0 警告、0 错误。
+- `dotnet test --project .\tests\ApiTest\ApiTest.csproj --no-build --no-ansi --no-progress`：✅ 5/5 通过。
+- 负责人转移定向测试：✅ 1/1 通过。
+- 非法 SVG 上传定向测试：✅ 1/1 通过。
+- `dotnet ef migrations has-pending-model-changes -c DefaultDbContext --project .\src\Definition\EntityFramework\EntityFramework.csproj --startup-project .\src\Services\AdminService\AdminService.csproj --no-build`：✅ 无待迁移模型变化。
+- `pnpm build`（`src\ClientApp\WebApp`）：✅ 构建完成。
+- 静态检查：✅ `src`/`tests` 中无 `_isMultiTenant` 残留。
+
+---
+
+# 2026-09-03 迁移目录清理与全量重生成验证
+
+## 处理结果
+
+- 直接删除 `src/Definition/EntityFramework/Migrations` 目录，移除其中的历史迁移、快照和此前生成的增量迁移。
+- 未为删除流程新增脚本逻辑，使用现有 `scripts/EFMigrations.ps1 -Name PerigonTemplateUpdate` 重新生成全新迁移。
+- 新迁移 `20260903081227_PerigonTemplateUpdate` 为完整初始迁移，包含建表、索引和外键操作；唯一索引包含 `TenantId`，关系外键索引保持非唯一。
+
+## 验证
+
+- `pwsh -NoProfile -File .\scripts\EFMigrations.ps1 -Name PerigonTemplateUpdate`：✅ 生成成功。
+- `dotnet build .\ProjectD.slnx --nologo`：✅ 0 警告、0 错误。
+- `dotnet ef migrations has-pending-model-changes ...`：✅ `No changes have been made to the model since the last migration.`
+- `dotnet ef migrations list ...`：✅ 仅列出 `20260903081227_PerigonTemplateUpdate`。
+
+迁移列表查询时 AdminService 直启环境没有 AppHost 注入的数据库连接字符串，因此 EF 会输出无法读取已应用状态的警告；本次仅生成设计时迁移文件，未执行数据库变更。

@@ -998,7 +998,8 @@ public class ProjectManagementManager(
     private IQueryable<TEntity> ApplyTenantFilterFor<TEntity>(IQueryable<TEntity> query)
         where TEntity : class, ITenantEntityBase
     {
-        return _isMultiTenant ? query.Where(e => e.TenantId == _userContext.TenantId) : query;
+        // ContextBase applies the tenant filter for every tenant-scoped entity.
+        return query;
     }
 
     private async Task<string?> ResolveAutoAssigneeAsync(

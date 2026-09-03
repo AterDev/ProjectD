@@ -62,6 +62,7 @@ public class ProjectManagementModelTests
             Hours = 10,
         };
 
+        dbContext.SetTenantId(tenantId);
         dbContext.AddRange(project, iteration, task, timeEntry);
         await dbContext.SaveChangesAsync();
 

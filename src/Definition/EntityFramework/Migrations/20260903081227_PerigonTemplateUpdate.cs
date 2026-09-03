@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace EntityFramework.Migrations
 {
     /// <inheritdoc />
-    public partial class InitSystemAndProjectManagement : Migration
+    public partial class PerigonTemplateUpdate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -344,16 +344,28 @@ namespace EntityFramework.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_ProjectIterations_ProjectItemId",
+                table: "ProjectIterations",
+                column: "ProjectItemId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ProjectIterations_ProjectItemId_Code",
                 table: "ProjectIterations",
-                columns: new[] { "ProjectItemId", "Code" },
-                unique: true);
+                columns: new[] { "TenantId", "ProjectItemId", "Code" },
+                unique: true,
+                filter: "\"IsDeleted\" = false");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProjectMembers_ProjectItemId",
+                table: "ProjectMembers",
+                column: "ProjectItemId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ProjectMembers_ProjectItemId_Email",
                 table: "ProjectMembers",
-                columns: new[] { "ProjectItemId", "Email" },
-                unique: true);
+                columns: new[] { "TenantId", "ProjectItemId", "Email" },
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SystemRoles_TenantId_Name",
@@ -367,16 +379,16 @@ namespace EntityFramework.Migrations
                 column: "SystemRoleId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_SystemUserRoles_SystemUserId_SystemRoleId",
+                name: "IX_SystemUserRoles_SystemUserId",
                 table: "SystemUserRoles",
-                columns: new[] { "SystemUserId", "SystemRoleId" },
-                unique: true);
+                column: "SystemUserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_SystemUserRoles_TenantId_SystemUserId_SystemRoleId",
+                name: "IX_SystemUserRoles_SystemUserId_SystemRoleId",
                 table: "SystemUserRoles",
                 columns: new[] { "TenantId", "SystemUserId", "SystemRoleId" },
-                unique: true);
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SystemUsers_TenantId_Email",
@@ -408,10 +420,16 @@ namespace EntityFramework.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_WorkflowSteps_WorkflowDefinitionId",
+                table: "WorkflowSteps",
+                column: "WorkflowDefinitionId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_WorkflowSteps_WorkflowDefinitionId_Sort",
                 table: "WorkflowSteps",
-                columns: new[] { "WorkflowDefinitionId", "Sort" },
-                unique: true);
+                columns: new[] { "TenantId", "WorkflowDefinitionId", "Sort" },
+                unique: true,
+                filter: "\"IsDeleted\" = false");
 
             migrationBuilder.CreateIndex(
                 name: "IX_WorkItemActivities_WorkItemId_CreatedTime",

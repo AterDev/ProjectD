@@ -186,17 +186,14 @@ public class SystemUserManager(
             throw new BusinessException("Username or email is required.", StatusCodes.Status400BadRequest);
         }
 
-        if (_isMultiTenant && _userContext.TenantId == Guid.Empty)
-        {
-            _logger.LogWarning("Blocked local login because tenant context is missing in multi-tenant mode.");
-            return null;
-        }
+        var tenantId = await ResolveEffectiveTenantIdAsync(cancellationToken);
+        _dbContext.SetTenantId(tenantId);
 
         var user = await _dbContext.SystemUsers
             .AsNoTracking()
             .Include(x => x.UserRoles)
             .ThenInclude(x => x.SystemRole)
-            .Where(x => !_isMultiTenant || x.TenantId == _userContext.TenantId)
+            .Where(x => x.TenantId == tenantId)
             .FirstOrDefaultAsync(x => (!string.IsNullOrWhiteSpace(email) && x.Email == email)
                 || (!string.IsNullOrWhiteSpace(userName) && x.UserName == userName), cancellationToken);
 
@@ -229,6 +226,7 @@ public class SystemUserManager(
         var normalizedRealName = string.IsNullOrWhiteSpace(realName) ? normalizedUserName : realName.Trim();
 
         var tenantId = await ResolveEffectiveTenantIdAsync(cancellationToken);
+        _dbContext.SetTenantId(tenantId);
 
         var user = await _dbContext.SystemUsers
             .Include(x => x.UserRoles)
@@ -311,10 +309,6 @@ public class SystemUserManager(
     {
         var ids = roleIds.Distinct().ToArray();
         var query = _dbContext.SystemRoles.AsQueryable();
-        if (_isMultiTenant)
-        {
-            query = query.Where(x => x.TenantId == _userContext.TenantId);
-        }
 
         var roles = await query.Where(x => ids.Contains(x.Id)).ToArrayAsync(cancellationToken);
         if (roles.Length != ids.Length)
@@ -425,11 +419,6 @@ public class SystemUserManager(
         if (_userContext.TenantId != Guid.Empty)
         {
             return _userContext.TenantId;
-        }
-
-        if (_isMultiTenant)
-        {
-            throw new BusinessException("Tenant context is required.", StatusCodes.Status400BadRequest);
         }
 
         var tenantId = await _dbContext.Tenants

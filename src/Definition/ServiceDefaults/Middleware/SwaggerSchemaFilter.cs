@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
-using Microsoft.AspNetCore.Http;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
@@ -13,11 +12,6 @@ public class SwaggerSchemaFilter : ISchemaFilter
 {
     public void Apply(IOpenApiSchema model, SchemaFilterContext context)
     {
-        if (TryApplyFileUploadSchema(model, context.Type))
-        {
-            return;
-        }
-
         if (context.Type.IsEnum)
         {
             var enumItems = new List<EnumItem>();
@@ -88,65 +82,6 @@ public class SwaggerSchemaFilter : ISchemaFilter
                 }
             }
         }
-    }
-
-    private static bool TryApplyFileUploadSchema(IOpenApiSchema model, Type type)
-    {
-        if (!IsFileUploadType(type))
-        {
-            return false;
-        }
-
-        if (model is OpenApiSchema schema)
-        {
-            if (IsFileCollectionType(type))
-            {
-                schema.Type = JsonSchemaType.Array;
-                schema.Format = null;
-                schema.Properties?.Clear();
-                schema.Required?.Clear();
-                schema.Items = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" };
-                schema.AdditionalProperties = null;
-            }
-            else
-            {
-                schema.Type = JsonSchemaType.String;
-                schema.Format = "binary";
-                schema.Properties?.Clear();
-                schema.Required?.Clear();
-                schema.Items = null;
-                schema.AdditionalProperties = null;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool IsFileUploadType(Type type)
-    {
-        return typeof(IFormFile).IsAssignableFrom(type)
-            || typeof(FormFile).IsAssignableFrom(type)
-            || IsFileCollectionType(type);
-    }
-
-    private static bool IsFileCollectionType(Type type)
-    {
-        if (typeof(IFormFileCollection).IsAssignableFrom(type) || typeof(FormFileCollection).IsAssignableFrom(type))
-        {
-            return true;
-        }
-
-        if (type.IsArray)
-        {
-            return typeof(IFormFile).IsAssignableFrom(type.GetElementType()!);
-        }
-
-        return type.GetInterfaces().Any(i =>
-            i.IsGenericType
-            && i.GetGenericTypeDefinition() == typeof(IEnumerable<>)
-            && i.GenericTypeArguments.Length == 1
-            && i.GenericTypeArguments[0] == typeof(IFormFile)
-        );
     }
 
     private sealed record EnumItem(string Name, int Value, string? Description);

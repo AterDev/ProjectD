@@ -140,8 +140,12 @@ namespace EntityFramework.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProjectItemId", "Code")
-                        .IsUnique();
+                    b.HasIndex("ProjectItemId");
+
+                    b.HasIndex("TenantId", "ProjectItemId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProjectIterations_ProjectItemId_Code")
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("ProjectIterations");
                 });
@@ -185,8 +189,12 @@ namespace EntityFramework.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProjectItemId", "Email")
-                        .IsUnique();
+                    b.HasIndex("ProjectItemId");
+
+                    b.HasIndex("TenantId", "ProjectItemId", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProjectMembers_ProjectItemId_Email")
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("ProjectMembers");
                 });
@@ -432,8 +440,12 @@ namespace EntityFramework.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("WorkflowDefinitionId", "Sort")
-                        .IsUnique();
+                    b.HasIndex("WorkflowDefinitionId");
+
+                    b.HasIndex("TenantId", "WorkflowDefinitionId", "Sort")
+                        .IsUnique()
+                        .HasDatabaseName("IX_WorkflowSteps_WorkflowDefinitionId_Sort")
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("WorkflowSteps");
                 });
@@ -577,11 +589,12 @@ namespace EntityFramework.Migrations
 
                     b.HasIndex("SystemRoleId");
 
-                    b.HasIndex("SystemUserId", "SystemRoleId")
-                        .IsUnique();
+                    b.HasIndex("SystemUserId");
 
                     b.HasIndex("TenantId", "SystemUserId", "SystemRoleId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_SystemUserRoles_SystemUserId_SystemRoleId")
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("SystemUserRoles");
                 });

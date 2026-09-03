@@ -19,7 +19,7 @@ public class ComponentOption
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public MQType MQType { get; set; } = MQType.None;
     public bool UseCors { get; set; } = true;
-    public bool IsMultiTenant { get; set; }
+    public bool IsMultiTenant { get; set; } = true;
     public bool UseSMS { get; set; }
     public bool UseSmtp { get; set; }
     public bool UseAWSS3 { get; set; }
@@ -48,6 +48,7 @@ public enum CacheType
 public enum MQType
 {
     None,
+    Nats,
     RabbitMQ,
-    Kafka,
+    KafKa
 }

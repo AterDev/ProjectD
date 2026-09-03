@@ -34,6 +34,7 @@ public class Worker(
         catch (Exception ex)
         {
             activity?.AddException(ex);
+            _logger.LogError(ex, "Database migration or initialization failed.");
         }
         finally
         {
@@ -69,6 +70,8 @@ public class Worker(
                 dbContext.Add(tenant);
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
+
+            dbContext.SetTenantId(tenant.Id);
 
             var roles = await dbContext.SystemRoles
                 .IgnoreQueryFilters()

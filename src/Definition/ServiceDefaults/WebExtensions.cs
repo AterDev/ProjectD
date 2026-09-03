@@ -2,8 +2,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Perigon.AspNetCore.Converters;
@@ -54,6 +55,12 @@ public static class WebExtensions
         services.AddAuthorize();
         services.AddCors(configuration);
         services.AddRateLimiter();
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedHost;
+        });
 
         services.AddOutputCache(options =>
         {
@@ -67,19 +74,18 @@ public static class WebExtensions
 
     public static WebApplication UseMiddlewareServices(this WebApplication app)
     {
+        app.UseForwardedHeaders();
+
         if (app.Environment.IsProduction())
         {
-            app.UseCors(AppConst.Default);
             app.UseHsts();
             app.UseHttpsRedirection();
         }
-        else
-        {
-            app.UseCors(AppConst.Default);
-        }
 
-        app.UseRateLimiter();
-        var localStorageOption = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<LocalStorageOption>>().Value;
+        app.UseStaticFiles();
+        var localStorageOption = app.Services
+            .GetRequiredService<Microsoft.Extensions.Options.IOptions<LocalStorageOption>>()
+            .Value;
         var contentRoot = app.Environment.ContentRootPath;
         var rootPath = Path.IsPathRooted(localStorageOption.RootPath)
             ? localStorageOption.RootPath
@@ -93,15 +99,25 @@ public static class WebExtensions
             FileProvider = new PhysicalFileProvider(rootPath),
             RequestPath = requestPath,
         });
-        app.UseStaticFiles();
         app.UseRequestLocalization();
         app.UseRouting();
+        app.UseCors(app.Environment.IsProduction() ? WebConst.Limited : WebConst.Default);
+        app.UseRateLimiter();
         app.UseOutputCache();
-        app.MapSwagger().CacheOutput("openapi");
+
+        if (!app.Environment.IsProduction())
+        {
+            app.MapSwagger().CacheOutput("openapi");
+            app.UseSwaggerUI(options => options.SwaggerEndpoint("./v1/swagger.json", "v1"));
+        }
 
         //app.UseMiddleware<JwtMiddleware>();
         app.UseMiddleware<GlobalExceptionMiddleware>();
         app.UseAuthentication();
+
+        // Tenant resolution is always enabled. Authenticated requests must carry a valid
+        // TenantId; the seeded default tenant only guarantees catalog initialization.
+        app.UseMiddleware<TenantResolutionMiddleware>();
         app.UseAuthorization();
         app.MapControllers();
         return app;
@@ -163,10 +179,6 @@ public static class WebExtensions
                 }
             );
             c.CustomSchemaIds(type => type.FullName ?? type.Name);
-            c.MapType<IFormFile>(() => new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" });
-            c.MapType<FormFile>(() => new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" });
-            c.MapType<IFormFileCollection>(() => new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } });
-            c.MapType<FormFileCollection>(() => new OpenApiSchema { Type = JsonSchemaType.Array, Items = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" } });
             c.SchemaFilter<SwaggerSchemaFilter>();
             c.OperationFilter<SwagerOperationFilter>();
         });
@@ -273,24 +285,42 @@ public static class WebExtensions
             .AddJwtBearer(options =>
             {
                 options.SaveToken = true;
+                var componentOption = configuration.GetSection(ComponentOption.ConfigPath).Get<ComponentOption>();
                 var jwtOption = configuration.GetSection(JwtOption.ConfigPath).Get<JwtOption>();
-                var sign = jwtOption?.Sign;
-                if (string.IsNullOrEmpty(sign))
-                {
-                    throw new Exception("未找到有效的Jwt配置");
-                }
-                options.TokenValidationParameters = new TokenValidationParameters()
-                {
+                var oauthOption = configuration.GetSection(OAuthOption.ConfigPath).Get<OAuthOption>();
 
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(sign)),
-                    ValidIssuer = jwtOption?.ValidIssuer,
-                    ValidAudience = jwtOption?.ValidAudiences,
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    RequireExpirationTime = true,
-                    ValidateIssuerSigningKey = true,
-                };
+                if (componentOption?.AuthType == AuthType.Jwt)
+                {
+                    var sign = jwtOption?.Sign;
+                    if (string.IsNullOrEmpty(sign))
+                    {
+                        throw new Exception("未找到有效的Jwt配置");
+                    }
+                    options.TokenValidationParameters = new TokenValidationParameters()
+                    {
+
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(sign)),
+                        ValidIssuer = jwtOption?.ValidIssuer,
+                        ValidAudience = jwtOption?.ValidAudiences,
+                        ValidateIssuer = true,
+                        ValidateLifetime = true,
+                        RequireExpirationTime = true,
+                        ValidateIssuerSigningKey = true,
+                    };
+                }
+                else if (componentOption?.AuthType == AuthType.OAuth)
+                {
+                    options.Authority = oauthOption?.Authority;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidateAudience = true,
+                        ValidateIssuerSigningKey = true,
+                        ValidAudiences = oauthOption?.Audiences,
+                        ClockSkew = TimeSpan.FromMinutes(5),
+                    };
+                    options.RequireHttpsMetadata = oauthOption?.RequireHttpsMetadata ?? true;
+                }
                 options.Events = new JwtBearerEvents
                 {
                     OnAuthenticationFailed = context =>
@@ -371,14 +401,14 @@ public static class WebExtensions
     {
         var section = configuration.GetSection("Cors");
         //get origins array
-        var origins = section?.GetValue<string[]>("AllowedOrigins") ?? [];
+        var origins = section?.GetSection("AllowedOrigins").Get<string[]>() ?? [];
 
         var allowedSubdomains = section?.GetValue<bool>("AllowedSubdomains") ?? false;
 
         services.AddCors(options =>
         {
             options.AddPolicy(
-                AppConst.Default,
+                WebConst.Default,
                 builder =>
                 {
                     builder.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
@@ -403,21 +433,17 @@ public static class WebExtensions
     {
         services
             .AddAuthorizationBuilder()
-            .AddPolicy(WebConst.Default, policy => policy.RequireAuthenticatedUser())
+            .AddPolicy(
+                WebConst.Default,
+                policy => policy.RequireAuthenticatedUser().RequireClaim(CustomClaimTypes.TenantId)
+            )
             .AddPolicy(
                 WebConst.User,
-                policy => policy.RequireRole(WebConst.User, WebConst.AdminUser, WebConst.SuperAdmin)
-            )
-            .AddPolicy(
-                WebConst.AdminUser,
-                policy => policy.RequireRole(WebConst.AdminUser, WebConst.SuperAdmin)
-            )
-            .AddPolicy(
-                WebConst.SuperAdmin,
-                policy => policy.RequireRole(WebConst.SuperAdmin)
+                policy => policy
+                    .RequireClaim(CustomClaimTypes.TenantId)
+                    .RequireRole(WebConst.User, WebConst.AdminUser, WebConst.SuperAdmin)
             );
 
         return services;
     }
 }
-

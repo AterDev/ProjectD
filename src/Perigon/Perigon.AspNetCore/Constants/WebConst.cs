@@ -54,6 +54,11 @@ public static class WebConst
     public const string LoginCachePrefix = "Login_";
 
     /// <summary>
+    /// 租户元数据缓存前缀
+    /// </summary>
+    public const string TenantCachePrefix = "Tenant_";
+
+    /// <summary>
     /// 验证码缓存前缀
     /// </summary>
     public const string VerifyCodeCachePrefix = "VerifyCode_";
