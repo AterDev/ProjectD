@@ -1,7 +1,7 @@
 ---
 name: aspire
 description: >-
-  **WORKFLOW SKILL** - Top-level router for Aspire 13.4 distributed apps. Detects the
+  **WORKFLOW SKILL** - Top-level router for Aspire 13 distributed apps. Detects the
   AppHost, enforces safety guardrails, and routes to the right sub-skill.
   USE FOR: Aspire AppHost detected, aspire CLI, distributed app, cloud-native .NET,
   aspire start, aspire stop, aspire resource, aspire deploy, aspire destroy, aspire publish,
@@ -45,9 +45,9 @@ the bootstrap skills (`aspire-init` / `aspireify`) or to a runtime sub-skill:
 
 ## Default Workflow
 
-0. **Bootstrap branch** — if **no AppHost exists** in the repo, route to
-   [`aspire-init`](../aspire-init/SKILL.md) for the skeleton drop. If an AppHost stub exists
-   but is **unwired** (no resources declared), route to [`aspireify`](../aspireify/SKILL.md).
+0. **Bootstrap branch** — if **no AppHost exists** in the repo, route to the environment-provided
+   `aspire-init` skill for the skeleton drop. If an AppHost stub exists but is **unwired**
+   (no resources declared), route to the environment-provided `aspireify` skill.
    Only continue with the steps below once a wired AppHost is present.
 1. Confirm workspace is Aspire — identify the AppHost
 2. `aspire start` (or `aspire start --isolated` in worktrees or whenever shared local state is risky)
@@ -76,11 +76,11 @@ the bootstrap skills (`aspire-init` / `aspireify`) or to a runtime sub-skill:
 | Task | Route To |
 |------|----------|
 | Start, stop, wait, restart, rebuild | → [aspire-orchestration](../aspire-orchestration/SKILL.md) |
-| Create a new Aspire project from a template (`aspire new`) | → [aspire-init](../aspire-init/SKILL.md) (in-plugin) |
-| Add Aspire to an existing repo (`aspire init`, drop skeleton) | → [aspire-init](../aspire-init/SKILL.md) (in-plugin) |
-| Wire AppHost / scaffold resource graph / add integrations after `aspire init` | → [aspireify](../aspireify/SKILL.md) (in-plugin) |
-| Deploy, publish, destroy, pipeline steps | → [aspire-deployment](../aspire-deployment/SKILL.md) |
-| Logs, traces, metrics, dashboard, browser logs | → [aspire-monitoring](../aspire-monitoring/SKILL.md) |
+| Create a new Aspire project from a template (`aspire new`) | → environment-provided `aspire-init` skill |
+| Add Aspire to an existing repo (`aspire init`, drop skeleton) | → environment-provided `aspire-init` skill |
+| Wire AppHost / scaffold resource graph / add integrations after `aspire init` | → environment-provided `aspireify` skill |
+| Deploy, publish, destroy, pipeline steps | → environment-provided `aspire-deployment` skill |
+| Logs, traces, metrics, dashboard, browser logs | → environment-provided `aspire-monitoring` skill |
 | Deployed app monitoring (Azure) | → `azure-diagnostics` skill (azure-skills plugin) |
 
 ## Sub-Skills
@@ -109,7 +109,7 @@ AppHost code — defers to `aspireify` for wiring.
 Multi-target deployment and tear-down: `aspire deploy`, `aspire publish`, `aspire destroy`,
 `aspire do <step>`. Targets: Azure Container Apps, App Service, AKS, Kubernetes (Helm),
 Docker Compose. Owns current deployment surfaces (Front Door, NSP, AKS hosting, Foundry
-`AddPromptAgent`, JS `PublishAs*`, `--pipeline-log-level`) and 13.4 API naming.
+`AddPromptAgent`, JS `PublishAs*`, `--pipeline-log-level`) and current Aspire 13 API naming.
 
 ### aspire-monitoring
 Observability: `aspire logs`, `aspire otel`, `aspire describe`, `aspire export`,
@@ -126,8 +126,8 @@ guidance there should not be overridden by the in-plugin sibling:
 | Project-local file | Precedence |
 |--------------------|-----------|
 | `.agents/skills/aspire/SKILL.md` | This file (top-level router) defers to it for deeper C# / TS AppHost editing, Playwright handoff, investigation workflows. |
-| `.agents/skills/aspireify/SKILL.md` | The in-plugin `aspireify` sibling defers to it for AppHost wiring. |
-| `.agents/skills/aspire-init/SKILL.md` | The in-plugin `aspire-init` sibling defers to it for the skeleton/first-run flow. |
+| Environment-provided `aspireify` skill | Defer to a project-local copy if the current Aspire setup installs one. |
+| Environment-provided `aspire-init` skill | Use for the skeleton/first-run flow when available; this repository does not vendor it. |
 
 **Safety guardrails from this plugin always apply** even when project-local skills are
 active.
@@ -153,7 +153,6 @@ Either install method works. The `dotnet tool install` path produces a NativeAOT
 - [../aspire-orchestration/references/agent-workflows.md](../aspire-orchestration/references/agent-workflows.md) — Common agent workflows: worktrees, code changes, investigation, integrations, TypeScript generated APIs, secrets, deployment, and Playwright handoff.
 - [../aspire-orchestration/references/app-commands.md](../aspire-orchestration/references/app-commands.md) — App lifecycle, bootstrap, update, restore, docs, and integration discovery commands.
 - [../aspire-orchestration/references/resource-management.md](../aspire-orchestration/references/resource-management.md) — Resource wait and resource-command guidance.
-- [../aspire-monitoring/references/monitoring.md](../aspire-monitoring/references/monitoring.md) — App state, logs, traces, search filtering, dashboard links, and export workflows.
-- [../aspire-monitoring/references/playwright-handoff.md](../aspire-monitoring/references/playwright-handoff.md) — Playwright handoff after Aspire endpoint discovery.
-- [../aspire-deployment/SKILL.md](../aspire-deployment/SKILL.md) — Deployment and pipeline-step workflows.
-- [../aspireify/references/apphost-wiring.md](../aspireify/references/apphost-wiring.md) — C# and TypeScript AppHost API lookup and wiring patterns.
+- Environment-provided `aspire-monitoring` skill — App state, logs, traces, dashboard links, and Playwright handoff.
+- Environment-provided `aspire-deployment` skill — Deployment and pipeline-step workflows.
+- Environment-provided `aspireify` skill — C# and TypeScript AppHost API lookup and wiring patterns.
